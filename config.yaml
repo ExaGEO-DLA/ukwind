@@ -1,0 +1,167 @@
+# Relative paths are relative to the repo root (see src/ukwind/paths.py).
+era5:
+  raw_dir: data/raw/era5                  # wind GRIBs; convert globs every GRIB file here
+  lsm_path: data/raw/era5_lsm/era5_land_sea_mask.grib   # kept outside raw_dir on purpose
+  store: data/processed/era5_wind.zarr    # time-chunked; also the reference grid
+  timeseries_store: data/processed/era5_wind_ts.zarr   # per-cell copy that match reads
+  eda_summary: data/processed/era5_eda.nc              # one-pass statistics for era5_eda.ipynb; delete to recompute
+  index_dir: data/processed/cfgrib_index
+  area: [62, -11, 49.5, 2.5]              # CDS request box: N, W, S, E
+midas:
+  input_dir: data/raw/midas
+  output_path: data/processed/midas_wind.parquet
+  workers: 8
+  metadata_file: midas-open_uk-hourly-weather-obs_dv-202607_station-metadata.csv
+  columns:
+    timestamp: ob_time
+    station_id: src_id
+    wind_speed: wind_speed
+    wind_direction: wind_direction
+    speed_unit: wind_speed_unit_id
+    quality: rec_st_ind
+    version: version_num
+  metadata_columns:
+    station_id: src_id
+    latitude: station_latitude
+    longitude: station_longitude
+    height: station_elevation
+    station_name: station_name
+    start_date: first_year
+    end_date: last_year
+ukv:
+  raw_dir: data/raw/ukv                   # selected messages, YYYY/MM/DD/<run>_<field>.grib
+  layout_dir: data/processed/ukv_layouts  # cached message layouts of the archive files
+  constants_path: data/raw/ukv/constants/constant_u1096_ng_umqv_Wholesale.grib   # orography, land fraction
+  station_output: data/processed/ukv_stations.parquet   # UKV at each MIDAS station, per run and lead
+  matched_output: data/processed/ukv_matched.parquet    # matched.parquet joined with UKV
+  eda_sample: data/processed/ukv_eda_sample.nc          # climatology of sampled analyses, for ukv_eda.ipynb
+  max_lead: 2                             # hours; each hour takes the shortest lead up to this
+  fields: [ws10, wdir10]                  # see `python -m ukwind.data.ukv.download --list-fields`
+  runs: [0, 3, 6, 9, 12, 15, 18, 21]      # UTC run hours
+  steps: [0, 36]                          # lead times in hours, inclusive
+  pressure_levels: [1000, 925, 850]       # hPa, for *_pl fields
+  workers: 8
+forecast:
+  # Ensemble forecasts over the UK, all on the 0.25° open data grid: IFS ENS and the
+  # operational AIFS ENS from ECMWF open data, and AIFS ENS v2 run locally.
+  store_dir: data/processed/forecasts     # <system>/<YYYYMMDDTHH>.zarr
+  area: [62, -12, 48, 4]                  # N, W, S, E
+  # Open data params. A store grows by variable, so a param added here downloads only that
+  # param on the next run. AIFS ENS v2 run locally keeps every output field regardless.
+  params: [10u, 10v]                      # MIDAS measures wind at 10 m
+  # Extra params per system for the hub-height wind of the power verification. 2025 IFS ENS
+  # open data has no 100 m wind, so every system can reach the hub through the 1000 and
+  # 925 hPa winds (`<param>_<hPa>`; z is geopotential, from gh for IFS) with surface pressure
+  # to drop levels below ground. The operational AIFS ENS also has 100 m.
+  hub_params:
+    ifs-ens: [sp, u_1000, v_1000, z_1000, u_925, v_925, z_925]
+    aifs-ens: [100u, 100v, sp, u_1000, v_1000, z_1000, u_925, v_925, z_925]
+  members: 10                            # perturbed members 1..N of each system
+  lead_hours: [6, 120, 6]                 # first, last, interval
+  source: google                          # open data mirror; keeps runs back to mid-2025
+  # Start dates verified against MIDAS (Open ends 2025-12-31). The operational AIFS ENS
+  # is in open data from July 2025.
+  dates: {start: 2025-07-05, end: 2025-12-26, every_days: 2, hour: 0}
+  aifs_checkpoint: data/raw/aifs/aifs-ens-crps-2.0.ckpt
+  aifs_lsm: data/raw/aifs/lsm.grib
+  aifs_fill_dir: data/raw/aifs/fill       # ERA5 and static fields for inputs open data lacks
+  verification_output: data/processed/ens_midas.parquet
+  # aifs_ens_uk_wind.ipynb reads the runs and downloads that `python -m ukwind.forecast.case`
+  # writes for one start date: <YYYYMMDDTHH>/{deterministic,aifs-ens-v2,ifs-ens,ifs-analysis}.zarr
+  case_dir: data/processed/aifs_case
+  case_raw_dir: data/raw/aifs_case        # <YYYYMMDDTHH>/*.grib2: every file the case run downloads (~2 GB)
+  case_date: 2026-10-12T00
+hub:
+  # Hub-height (~150 m) wind: every extrapolation method against three 150 m references
+  # (ERA5 model levels, CERRA height levels, UKV height levels), over `area`, one store per month.
+  # `python -m ukwind.hub.download` then `python -m ukwind.hub.build` (every month below); see
+  # hub_height_methods.ipynb (the first month) and hub_height_validation.ipynb (all of them).
+  # July: summer stable/low-level-jet season. December: winter, to test the methods across
+  # seasons. Both overlap the AIFS ENS runs.
+  months: [2025-07, 2025-12]
+  area: [62, -11, 49.5, 2.5]              # N, W, S, E; the 0.25° ERA5 grid every reference is averaged onto
+  hub_height: 150                         # m above ground
+  raw_dir: data/raw/hub                   # <source>/<YYYYMM>...
+  store_dir: data/processed/hub           # <YYYYMM>.zarr
+  profile_heights: [10, 30, 50, 75, 100, 125, 150, 175, 200, 250, 300, 400, 500]   # m, ERA5 model-level profile
+  era5_model_levels: [124, 137]           # first, last of L137 (124 is ~500 m, 137 ~10 m)
+  era5_pressure_levels: [1000, 975, 950, 925, 900]   # hPa; AIFS and IFS open data have only 1000 and 925 of these
+  cerra_heights: [15, 30, 50, 75, 100, 150, 200, 250, 300, 400, 500]   # m, all of CERRA's height levels
+  ukv_heights: [10, 50, 100, 150, 200, 300]   # m, read from the UKV height-level files (33 levels, 5-6000 m)
+  ukv_workers: 8
+elexon:
+  # Elexon Insights API (public, no key): half-hourly output of the GB wind BM units.
+  # `python -m ukwind.data.elexon.download` writes raw_dir; elexon_eda.ipynb reads it.
+  api: https://data.elexon.co.uk/bmrs/api/v1
+  raw_dir: data/raw/elexon                # bm_units.parquet and <DATASET>/<YYYY-MM>.parquet
+  fuel_type: WIND                         # BM units (and FUELHH series) that are downloaded
+  datasets: [B1610, FUELHH]               # default download; PN, MELS and BOALF with --datasets
+  start: 2019-02                          # first month; B1610 has nothing earlier
+  settle_days: 10                         # a month is fetched again until its file is this many days newer than its end
+  units_per_request: 40
+  workers: 6
+neso:
+  # NESO data portal (public, no key). `python -m ukwind.data.neso.download` writes raw_dir.
+  api: https://api.neso.energy/api/3/action
+  raw_dir: data/raw/neso                  # <dataset>/<year>.parquet and wind_units.parquet
+  datasets:                               # folder name -> package on the portal
+    wind_forecast: day-ahead-wind-forecast   # NESO's day-ahead forecast per wind unit, 2018 on
+    wind_boa: wind-bmu-boa-volumes           # how far each wind unit was instructed down, per half hour
+  page_rows: 100000
+repd:
+  # Renewable Energy Planning Database: every UK renewable project with its location (DESNZ, gov.uk).
+  publication: https://www.gov.uk/api/content/government/publications/renewable-energy-planning-database-quarterly-extract
+  raw_dir: data/raw/repd                  # the quarterly CSV as published; the newest file is read
+emodnet:
+  # EMODnet Human Activities: outlines of the UK's offshore wind farms (public WFS). `python -m ukwind.data.emodnet`
+  wfs: https://ows.emodnet-humanactivities.eu/wfs
+  layer: emodnet:windfarmspoly
+  path: data/raw/emodnet/windfarms_uk.geojson
+sites:
+  # Where the Elexon wind units are: Elexon id -> NESO name -> REPD sites, offshore positions from EMODnet
+  # (`python -m ukwind.data.sites`).
+  output: data/processed/wind_sites.parquet
+  min_site_mw: 2                          # smaller REPD sites are not candidates
+farm_wind:
+  # ERA5 and UKV 10 m wind at every located wind farm (`python -m ukwind.validation.farm_match`),
+  # to tell curtailment from low or high wind in elexon_eda.ipynb.
+  output_path: data/processed/farm_wind.parquet
+  year: 2025                              # PN, BOALF and MELS are on disk for 2025 only
+match:
+  midas_input: data/processed/midas_wind.parquet
+  output_path: data/processed/matched.parquet
+  interpolation_method: nearest
+backup:
+  # Items under data/ that `ukwind.data.backup` leaves out: cfgrib indexes record their
+  # absolute GRIB path, and the load parts, .tmp and .old stores and logs are scratch.
+  exclude: [processed/cfgrib_index, "*.parts", "*.tmp", "*.old", "*.log", "*/.restore-*"]
+  # Folders backed up as one archive per entry inside them (raw/ukv/2016, ...), so that
+  # adding data rewrites only the archives that changed. aifs-ens-v2 holds every AIFS
+  # output field (~330 MB per start date), so each date is its own archive.
+  split: [raw/ukv, processed/forecasts, processed/forecasts/aifs-ens-v2]
+twp:
+  # thewindpower.net extract (snapshot 2024-09-09) the group licensed, received as a zip on
+  # 2026-11-23 and unpacked as it is into raw_dir. Not public: it stays in data/raw/, out of git.
+  raw_dir: data/raw/twp                   # Windfarms_*, Power_curves_*, BMRA_TWP_equivalence*; the newest of each is read
+  # Turbine, power curve and hub height of each wind_sites unit, with the fixes in
+  # src/ukwind/data/site_overrides.yaml (`twp`) (`python -m ukwind.data.twp.build`)
+  output: data/processed/wind_turbines.parquet
+power:
+  # Baseline power model: ERA5 wind at each unit's hub height -> its thewindpower.net power curve
+  # -> Elexon metered output, outside curtailed and limited half hours. The year is the one with
+  # Elexon BOALF and MELS on disk. `python -m ukwind.energy.download`, then `python -m ukwind.energy.build`.
+  year: 2025
+  raw_dir: data/raw/power                 # era5_<year>.grib: 10 and 100 m wind, 2 m temperature and dew point, surface pressure
+  output: data/processed/power_baseline.parquet
+  forecast_output: data/processed/power_forecast.parquet   # ensemble power (ukwind.energy.forecast)
+  forecast_quantiles_output: data/processed/power_forecast_quantiles.parquet   # AIFS ENS members through the forest of the input comparison (ukwind.energy.forecast_quantiles)
+  quantiles_output: data/processed/power_quantiles.parquet       # probabilistic weather-to-power models (ukwind.energy.quantile_models)
+  quantiles_folds_output: data/processed/power_quantiles_folds.parquet
+  input_sets_output: data/processed/power_input_sets.parquet       # the forest on nested sets of inputs (ukwind.energy.input_sets)
+  input_sets_folds_output: data/processed/power_input_sets_folds.parquet
+  input_levels: [1000, 925, 850]          # hPa: ERA5 wind, temperature, humidity and geopotential for the input comparison (energy.download --inputs)
+  ukv_heights: [10, 20, 30, 50, 75, 100, 150, 200, 250, 300]   # m above ground: UKV wind at each unit (energy.ukv_download), of the 33 height levels
+  ukv_output: data/processed/power_ukv.parquet             # the forest on UKV and ERA5 wind (ukwind.energy.ukv_power)
+  ukv_folds_output: data/processed/power_ukv_folds.parquet
+  full_availability: 0.95                 # a half hour is scored only if MELS is at least this share of the unit's usual MELS
+  min_usual_share: 0.5                    # a unit whose usual MELS is under this share of its capacity (still being built, or out most of the year) is not scored
