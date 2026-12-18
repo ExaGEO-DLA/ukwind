@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ukwind"
+version = "0.1.0"
+description = "AI weather models (AIFS) for UK wind-power forecasting"
+requires-python = ">=3.12"
+dependencies = [
+    # Data handling
+    "numpy>=2.5",
+    "pandas>=3.0",
+    "xarray>=2026.7",
+    "zarr>=3.4",
+    "pyarrow>=25.0",
+    "scipy>=1.18",          # xarray .interp(method="linear") in validation/match.py
+    "scikit-learn>=1.8",    # hub-height random forest (hub/methods.py)
+    "catboost>=1.2.10",     # weather-to-power quantile models (energy/quantile_models.py)
+    "quantile-forest>=1.5", # quantile regression forests (energy/quantile_models.py)
+    "pyyaml>=6.0",          # config.yaml
+    "tqdm>=4.70",
+    "openpyxl>=3.1",        # thewindpower.net BM unit links (data/twp/read.py)
+    "backports.zstd>=1.0; python_version < '3.14'",   # compression.zstd for data/backup.py
+    # GRIB reading (data/era5/_grib.py)
+    "cfgrib>=0.9.15",
+    "eccodes>=2.48",
+    # Windows only: no eccodeslib wheel there, so _grib.py loads the DLL ecmwflibs bundles.
+    # On Linux its bundled libraries need a newer glib than Rocky Linux 9 has.
+    "ecmwflibs>=0.7; sys_platform == 'win32'",
+    "findlibs>=0.1; sys_platform == 'win32'",
+    # Geospatial / plotting
+    "matplotlib>=3.11",
+    "cartopy>=0.26",
+    "pyproj>=3.8",
+    "shapely>=2.1",
+    # ERA5 download
+    "cdsapi>=0.7",
+    # UKV download (data/ukv/download.py)
+    "requests>=2.32",
+    "netCDF4>=1.7",         # UKV height-level files (hub/download.py)
+    # Notebooks
+    "ipykernel>=7.3",
+]
+
+[project.optional-dependencies]
+# AIFS ensemble inference (notebooks/forecast/). Requires a CUDA GPU.
+#
+# flash-attn must match your CUDA/torch build, and the checkpoint needs it even
+# with the SDPA patch. No PyPI wheel exists for torch 2.14 / CUDA 13; build one with
+#   ~/wheels/flash-attn/build.sh .venv/bin/python
+# or install a previously built wheel:
+#   pip install --no-deps ~/wheels/flash-attn/torch2.14.1-cu130-cp312-sm120/flash_attn-*.whl
+# Torch 2.14's headers need C++20, so the build replaces flash-attn's -std=c++17.
+#
+# anemoi-transform 0.5.1 is installed after this extra, with --no-deps (README, constraints.txt).
+aifs = [
+    "anemoi-inference[huggingface]>=0.9",
+    "anemoi-models==0.11.2",   # aifs-ens-crps-2.0.ckpt pickles a 0.11 model; >=0.13 fails (n_step_input, NoiseConditioning)
+    "anemoi-utils>=0.4.43",
+    "torch>=2.14",
+    "torch-geometric>=2.8",
+    "earthkit-data>=0.20,<1.0",
+    "earthkit-regrid>=0.5",    # deprecated for earthkit.geo.regrid (Earthkit 1.0), but anemoi-transform requires earthkit-*<1
+    "ecmwf-opendata>=0.3.29",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ukwind = ["data/*.yaml"]   # site_overrides.yaml, read by ukwind.data.sites

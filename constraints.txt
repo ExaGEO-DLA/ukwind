@@ -1,0 +1,46 @@
+# The versions of the direct dependencies that reproduce the processed files and the notebooks
+# (2026-11-15). Install with: pip install -e . -c constraints.txt
+# To upgrade one, change its line here, reinstall, and re-run the notebooks that use it.
+# core
+numpy==2.5.4
+pandas==3.1.1
+xarray==2026.9.0
+zarr==3.4.1
+pyarrow==26.0.0
+scipy==1.18.1
+scikit-learn==1.9.1
+catboost==1.2.10
+quantile-forest==1.5.0
+pyyaml==6.0.3
+tqdm==4.70.1
+openpyxl==3.1.5
+backports.zstd==1.8.0
+cfgrib==0.9.15.1
+eccodes==2.50.0
+ecmwflibs==0.7.1
+findlibs==0.1.3
+matplotlib==3.11.2
+cartopy==0.26.0
+pyproj==3.8.0
+shapely==2.2.0
+cdsapi==0.7.7
+requests==2.34.2
+netCDF4==1.7.5
+ipykernel==7.4.0
+# aifs
+anemoi-inference==0.12.0
+anemoi-models==0.11.2
+anemoi-utils==0.5.14
+torch==2.14.1
+torch-geometric==2.8.1
+earthkit-data==0.20.0
+earthkit-regrid==0.5.1
+ecmwf-opendata==0.3.35
+# anemoi-transform==0.5.1 is installed in a second step with --no-deps (see README), so it can't
+# be pinned here. anemoi-inference 0.12 reads `units` from its variables, which only 0.3 and later
+# have, and every release from 0.1.27 on caps pandas<3 (from 0.5.0 also pyproj<3.8). With the pins
+# above, pip would otherwise pick 0.1.26 and inference fails with "'VariableFromDict' object has
+# no attribute 'units'". Two of its dependencies: earthkit-geo stays below 1.0 as 0.5.1 needs
+# (the first step would take 1.2), and healpy, which the first step doesn't bring.
+earthkit-geo==0.5.2
+healpy==1.20.1

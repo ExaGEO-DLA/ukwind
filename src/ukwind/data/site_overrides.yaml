@@ -1,0 +1,221 @@
+# Hand-checked links that `ukwind.data.sites` cannot make from names alone.
+# Farm codes are the system operator's unit id without its number (`ukwind.data.elexon.read.farm_code`).
+# `python -m ukwind.data.sites` reports the farms that need an entry: not located, capacity
+# mismatched, or offshore without an outline.
+
+# Farm code -> REPD "Ref ID"s. Each was checked against the REPD site name, capacity and region.
+# An empty list leaves the farm without a location.
+repd:
+  # Names NESO and REPD spell too differently
+  EAAO: [2524]          # East Anglia One -> "East Anglia 1 (EA 1)", 714 MW (the spelling match picked East Anglia 3)
+  LNCSO: [2513]         # Lincs -> "Centrica (Lincs)", 270 MW
+  MOWEO: [2534]         # NESO "Moray Firth Eastern" -> "Moray East", 950 MW
+  ABRBO: [2505]         # NESO "Aberdeen Bay" -> "European Offshore Wind Deployment Centre", 96.8 MW
+  ROTHW: [3534]         # NESO "Cairn Uish 1 (Rothes 1)" -> "Rothes Wind (Cairn Uish)", 50.6 MW
+  CAIRW: [3951]         # NESO "Cairn Uish 2 (Rothes 2)" -> "Rothes Wind Farm (Extension) (II)", 41.4 MW
+  # No NESO name yet (not in the forecast)
+  INCWO: [2527]         # Inch Cape, 1080 MW, under construction
+  # Phases that capacity cannot tell apart
+  DBAWO: [2541]         # Dogger Bank A and B are one REPD record (2400 MW); partly built, so their
+  DBBWO: [2541]         # capacity so far is closer to Dogger Bank C
+  WLNYW: [2500]         # Walney 1 (unit WLNYW-1); Walney 1 and 2 have the same capacity
+  WLNYO: [2506, 2533]   # Walney 2 (WLNYO-2) and the extension, REPD "Walney 3" (WLNYO-3, -4)
+  # Supplier units that name no site: "EDFE Aggregate E Mids 03", and two with only an id
+  # (2__PSMAR001, 2__NNATP001) that have never generated more than 1 MW
+  AG-BEDF: []
+  AG-PSMA: []
+  NNPW: []
+
+# Offshore farm code -> names of its outlines in the EMODnet wind farm layer (`ukwind.data.emodnet`).
+# The position of an offshore farm is the centre of these outlines, not the REPD point, which
+# is tens of km off for several farms. Each was checked against the farm's name and capacity.
+offshore:
+  ABRBO: ["Aberdeen Offshore Wind Farm (EOWDC)"]
+  BEATO: ["Beatrice Offshore Wind Farm"]
+  BOWLW: ["Barrow"]
+  BRBEO: ["Burbo Bank Extension"]
+  BURBW: ["Burbo Bank"]
+  DBAWO: ["Dogger Bank A"]
+  DBBWO: ["Dogger Bank B"]
+  DDGNO: ["Dudgeon"]
+  EAAO: ["East Anglia One"]
+  GAOFO: ["Galloper"]
+  GNFSW: ["Gunfleet Sands I", "Gunfleet Sands II", "Gunfleet Sands Demo"]
+  GRGBW: ["Greater Gabbard"]
+  GYMRO: ["Gwynt y Mor"]
+  HMGTO: ["Humber Gateway"]
+  HOWAO: ["Hornsea 1 (West)", "Hornsea 1 (Centre)", "Hornsea 1 (East)"]   # units A1-A3; which is which is not known
+  HOWBO: ["Hornsea Project 2 (HOW02) Wind Farm"]
+  HYWDW: ["Hywind Scotland Pilot Park"]
+  INCWO: ["Inch Cape Offshore Wind Farm"]
+  KINCW: ["Kincardine"]
+  LARYO: ["London Array"]
+  LNCSO: ["Lincs"]
+  MOWEO: ["MacColl (Moray Offshore Windfarm East)", "Stevenson (Moray Offshore Windfarm East)", "Telford (Moray Offshore Windfarm East)"]
+  MOWWO: ["Moray West"]
+  NNGAO: ["Neart na Gaoithe Offshore WF"]
+  OMNDO: ["Ormonde"]
+  RCBKO: ["Race Bank"]
+  RMPNO: ["Rampion"]
+  RREW: ["Robin Rigg East"]
+  RRWW: ["Robin Rigg West"]
+  SGRWO: ["Seagreen Phase 1 Windfarm"]
+  SHRSO: ["Sheringham Shoal"]
+  SOFWO: ["Sofia"]
+  THNTO: ["Thanet"]
+  TKNEW: ["Triton Knoll"]
+  TKNWW: ["Triton Knoll"]
+  WDNSO: ["West of Duddon Sands"]
+  WLNYO: ["Walney 2", "Walney Extension 3", "Walney Extension 4"]
+  WLNYW: ["Walney 1"]
+  WTMSO: ["Westermost Rough"]
+
+# thewindpower.net (`ukwind.data.twp.build`): fixes to the licensed extract, each checked by hand.
+# `python -m ukwind.data.twp.build` reports what is still unlinked, crossed or doubtful.
+twp:
+  # BM unit -> farm record ids (`twp_id`), replacing the link in BMRA_TWP_equivalence.xlsx. The first
+  # id gives the turbine and hub height; the rest are further phases of the same unit. Each link was
+  # checked against the record's name, capacity and distance from the unit's `wind_sites` position.
+  units:
+    # Crossed in the file: each Elexon farm code is one project (Hornsea One is HOWAO, 1.2 GW;
+    # Hornsea Two is HOWBO, 1.3 GW), and every other HOWAO unit already points to Njord
+    T_HOWAO-2: {twp_ids: [16665, 16677], note: "Hornsea One (Njord + Heron Wind); the file gives Hornsea Two"}
+    T_HOWBO-1: {twp_ids: [16530], note: "Hornsea Two; the file gives Hornsea One (Njord)"}
+    # East Anglia Three was not built by 2024; the file names East Anglia One as the alternative
+    T_EAAO-2: {twp_ids: [16790], note: "East Anglia One Part 2; the file gives East Anglia Three"}
+    # Right record, but the file adds a farm only consented or planned in 2024 as a further phase
+    T_HOWAO-3: {twp_ids: [16665, 16677], note: "Hornsea One; the file adds Hornsea Three (16685)"}
+    T_HOWBO-3: {twp_ids: [16530], note: "Hornsea Two; the file adds Hornsea Four (16672)"}
+    T_EAAO-1: {twp_ids: [16790], note: "East Anglia One; the file adds East Anglia One North (16669)"}
+    T_GRGBW-3: {twp_ids: [7107], note: "Greater Gabbard; the file adds North Falls (30020)"}
+    # Not in the file: same name and capacity (within 10 %), within 10 km unless noted
+    T_CREAW-1: {twp_ids: [37992], note: "Creag Riabhach, 92.4 MW; 43 km off, TWP marks its position rough"}
+    T_SAKNW-1: {twp_ids: [37862], note: "Sandy Knowe, 86.4 MW"}
+    2__PSMAE001: {twp_ids: [1435], note: "Causeymire, 48.3 MW; 21 km from the REPD point, both in Caithness"}
+    E_BLARW-1: {twp_ids: [31931], note: "Blary Hill, 35 MW"}
+    T_TWSHW-1: {twp_ids: [33454], note: "Twentyshilling Hill, 37.8 MW"}
+    C__PSTAT011: {twp_ids: [25194], note: "Tom nan Clach, 39 MW"}
+    C__PSMAR001: {twp_ids: [27409], note: "Achlachan I, 10.2 MW"}
+    2__PEDGE004: {twp_ids: [17993], note: "Rosehall, 24.7 MW"}
+    2__PEDGE003: {twp_ids: [17994], note: "Camster, 50 MW"}
+    E_CMSTW-2: {twp_ids: [41274], note: "Camster II, 36 MW"}
+    2__PENEC002: {twp_ids: [1425, 1515], note: "Pauls Hill and its extension, 64.4 MW"}
+    2__PSTAT002: {twp_ids: [20538, 21915], note: "Mid Hill 1 and 2, 75.9 MW"}
+    2__PENEC001: {twp_ids: [1423], note: "Rothes I (Cairn Uish), 50.6 MW"}
+    2__PSTAT001: {twp_ids: [19283], note: "Rothes II, 41.4 MW"}
+    T_WISTW-2: {twp_ids: [22062], note: "Windy Standard Extension (Brockloch Rig), 61.5 MW"}
+    E_KHLLW-1: {twp_ids: [38842], note: "Kirk Hill, 18.8 MW; 10 km off, TWP marks its position rough"}
+    T_SOKYW-1: {twp_ids: [37963], note: "South Kyle, 240 MW"}
+    T_ENHLW-1: {twp_ids: [41276], note: "Enoch Hill, 69 MW; 27 km off, TWP marks its position rough"}
+    T_KENNW-1: {twp_ids: [32677], note: "Kennoxhead, 62.4 MW"}
+    T_BROCW-1: {twp_ids: [37961], note: "Broken Cross, 48 MW (unit 43 MW)"}
+    T_SOFOW-11: {twp_ids: [32271], note: "Sofia, 1,400 MW record; the units so far are part of it"}
+    T_SOFOW-12: {twp_ids: [32271], note: "Sofia"}
+    T_SOFOW-21: {twp_ids: [32271], note: "Sofia"}
+    T_SOFOW-22: {twp_ids: [32271], note: "Sofia"}
+    T_ABRBO-1: {twp_ids: [16769, 22872], note: "EOWDC (Aberdeen Bay), 93.2 MW over two records"}
+    2__PSMAE003: {twp_ids: [32508, 32509, 37917], note: "Tacher A, B and C, 12.7 MW"}
+    # Left unlinked on purpose:
+    # - INCWO (Inch Cape, 1,080 MW): the only record (12052) is the 784 MW consent design, with no model
+    # - T_HAGHW-2 (51 MW) vs Hagshaw Hill I Repowering (38791, 79 MW): capacity disagrees
+    # - E_GRGRW-1 (36 MW) vs Greengairs East (38844, 24 MW): capacity disagrees
+    # - T_KLGLW-2 (Kilgallioch Extension), T_PLOEW-1 (Pencloe), T_PRSTW-1 (Priestgill),
+    #   E_STRHW-1 (Strathrory): no record in the extract
+    # - AG-BEDF, AG-PSMA, NNPW: supplier units that name no site
+
+  # Farm record -> hub height [m] from a cited source: a correction, or a check that confirms TWP's
+  # value. TWP gives no datum; offshore sources give the hub above Lowest Astronomical Tide (LAT),
+  # the lowest tide, a few metres below mean sea level. `hub_height_m: null` removes a TWP value
+  # that a source contradicts, when no source gives the right one: it is never replaced by an
+  # estimate. Every entry needs `source`, a working link; `note` quotes it.
+  hub_height:
+    16530:
+      hub_height_m: 120.5
+      source: https://cdn.orsted.com/-/media/www/docs/corp/uk/hornsea-project-two/how02offex-safety-zone-application-03767092a.pdf
+      note: >-
+        Hornsea Two. Ørsted's safety zone application (8 April 2020, Table 3.1, p. 10): "Hub Height
+        (Lowest Astronomical Tide (LAT)) 120.5 m", "Maximum Tip Height (LAT) 204.4 m", rotor 167 m,
+        SGRE 8 MW rated to 8.4 MW. TWP had 95 m.
+    10786:
+      hub_height_m: null
+      source: https://rwe.com/en/press/rwe-renewables/2021-01-25-first-turbine-is-installed-at-triton-knoll-offshore-wind-farm
+      note: >-
+        Triton Knoll. TWP's 140 m is the consent maximum: no turbine shall "exceed a height of 140
+        metres when measured from LAT to the height of the centreline of the generator shaft"
+        (https://www.legislation.gov.uk/uksi/2013/1734/made). RWE gives each V164-9.5 MW as "187
+        metres from the base of the tower to the tip of the blades", and the developer's 2017 release
+        an "Approximate hub height of 105 m" (https://www.tritonknoll.co.uk/1172-2/), with no datum;
+        the 105 m quoted for Moray East's identical turbines is 113.5-116.9 m above LAT in its layout
+        plan, so 105 m is not a height above LAT. The safety zone decision (gov.uk) gives no heights;
+        the varied generation licence (2018) and the decommissioning programme (December 2018,
+        tritonknoll.co.uk) give only the 140 m and 220 m maxima. No hub height above LAT found.
+    19950:
+      hub_height_m: 151.02
+      source: https://marine.gov.scot/sites/default/files/moray_west_-_development_specification_and_layout_plan_-_final_redacted.pdf
+      note: >-
+        Moray West: confirms TWP's 151 m. Development Specification and Layout Plan (Rev 2, 17 October
+        2022, Table 3-2, p. 31), Siemens Gamesa DD-222: "Height to hub (m LAT) +151.02", "Height to
+        blade tip (m LAT) +262.02", rotor 222 m. REPD's 230 m tip is too low.
+    16772: &moray_east
+      hub_height_m: 115.2
+      source: https://marine.gov.scot/sites/default/files/moray_east_dslp_version_5.pdf
+      note: >-
+        Moray East (MacColl, Stevenson, Telford). Development Specification and Layout Plan (v5,
+        September 2020, Table 3-4, p. 26), MHI Vestas V164 9.5 MW: "Height to hub 108.8-112.2 m above
+        HAT (113.5-116.9 m above LAT)", varying by cluster; 115.2 m is the middle of the LAT range
+        (within 1.7 m of every turbine). Tip 195.5-198.9 m above LAT. TWP had 105 m.
+    33433: *moray_east
+    33434: *moray_east
+    16773:
+      hub_height_m: 139
+      source: https://assets.publishing.service.gov.uk/media/65b8c97331079b0013b06688/dogger-bank-b-application-LF600013-CST-DOG-REP-0025-DBB-SZA.pdf
+      note: >-
+        Dogger Bank B. Safety zone application (6 December 2022, Table 3.1, p. 12), GE 13 MW: "Hub
+        Height (LAT) 139m", "Maximum Tip Height (LAT) 249m", rotor 220 m. TWP had 150 m. Dogger Bank A
+        keeps TWP's 150 m: its safety zone decision (gov.uk) gives no heights.
+    32271:
+      hub_height_m: 142
+      source: https://assets.publishing.service.gov.uk/media/64ddf4a4c8dee400127f1e05/sofia-safety-zone-application-document.pdf
+      note: >-
+        Sofia. Safety zone application (May 2023, Table 3.1, p. 14), 14 MW: "Hub Height above Lowest
+        Astronomical Tide (LAT) 142 m", "Maximum Tip Height above LAT 254 m", rotor 222 m. TWP had none.
+    16790:
+      hub_height_m: 107.8
+      source: https://assets.publishing.service.gov.uk/media/61b20b04e90e0704478a9e87/EA1-CON-F-GBE-242081_NMC_Report_FINAL.pdf
+      note: >-
+        East Anglia One. DCO non-material change statement (March 2021), written after all 102
+        turbines were built: Appendix A, Table 2-2, "Built design": "Hub height (m, MSL) 107.8", rotor
+        radius 77 m, the mean over the turbines (lowest blade tip 29.4-32.5 m above MSL, mean 30.8 m).
+        Above mean sea level, not LAT: Table 2-1 gives the largest as 111 m from LAT to the centreline.
+        TWP's 120 m is the consented maximum in the same table.
+    16768:
+      hub_height_m: 121
+      source: https://marine.gov.scot/sites/default/files/dslp_rev_06_redacted.pdf
+      note: >-
+        Seagreen. Development Specification and Layout Plan (Rev 06, approved 14 April 2023, Table
+        3.3, p. 26), MHI Vestas V164 10 MW: "Height to hub 119m to 123m above LAT measured to the
+        centreline of the generator shaft", varying with water depth; 121 m is the middle (within 2 m
+        of every turbine). Tip 201-205 m above LAT, rotor 164 m. TWP had 120 m.
+
+  # Turbine model ("Manufacturer model", as in the farm file) -> rotor diameter [m], for the names
+  # `build.rotor_diameter` cannot read. Each needs `source`.
+  rotors:
+    "GE Energy Haliade-X 12 MW":
+      rotor_m: 220
+      source: https://www.ge.com/news/press-releases/ge-renewable-energy-haliade-x-turbines-be-used-dogger-bank-wind-farms
+      note: >-
+        GE, 1 October 2019: "a 12 MW generator and 220m rotor". Dogger Bank A and B have the 13 MW
+        uprate, "107-meter long blades and 220-meter rotor" (https://www.ge.com/news/press-releases/
+        ge-renewable-energy-launches-uprated-haliade-x-13-mw-wind-turbine-uk-dogger-bank).
+    "Repower 5M":
+      rotor_m: 126
+      source: https://www.iwrpressedienst.de/energie-themen/pm-2361-successful-erection-of-two-repower-5m-in-offshore-test-field-in-cuxhaven-germany-en
+      note: >-
+        REpower, 30 November 2006: "a hub height of 117 metres and a rotor diameter of 126 metres"
+        (the test turbines; Ormonde's hub is TWP's). Vattenfall gives Ormonde a 153 m tip
+        (https://www.vattenfall.co.uk/our-projects/ormonde).
+
+  # Turbine model in the farm file -> `turbine_id` of the same machine in the power curve file, when the
+  # two files only spell it differently. Never a different rating or rotor.
+  models:
+    "Vestas V90/3000 Offshore": {turbine_id: 33, note: "the curve file names the V90-3.0 MW without 'Offshore'"}
